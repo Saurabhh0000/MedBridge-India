@@ -1,0 +1,15 @@
+# Environment files (keep secrets private)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Dependencies & Build outputs
+node_modules/
+dist/
+build/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
