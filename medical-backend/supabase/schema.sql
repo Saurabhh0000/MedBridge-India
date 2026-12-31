@@ -166,6 +166,7 @@ create table if not exists public.doctors (
   available_slots text[] not null default array['10:00 AM IST', '12:30 PM IST', '03:00 PM IST', '05:30 PM IST'],
   languages text[] not null default array['English', 'Hindi'],
   bio text not null,
+  profile_image_url text,
   is_active boolean not null default true,
   created_at timestamptz not null default now()
 );
@@ -349,6 +350,36 @@ create policy "Authenticated staff read private bucket"
   on storage.objects for select
   to authenticated
   using (bucket_id = 'patient-documents');
+
+-- Public Storage Bucket for Doctor Profile Pictures
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'doctor-avatars',
+  'doctor-avatars',
+  true,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do nothing;
+
+create policy "Public read doctor avatars"
+  on storage.objects for select
+  using (bucket_id = 'doctor-avatars');
+
+create policy "Authenticated staff upload doctor avatars"
+  on storage.objects for insert
+  to authenticated
+  with check (bucket_id = 'doctor-avatars');
+
+create policy "Authenticated staff update doctor avatars"
+  on storage.objects for update
+  to authenticated
+  using (bucket_id = 'doctor-avatars');
+
+create policy "Authenticated staff delete doctor avatars"
+  on storage.objects for delete
+  to authenticated
+  using (bucket_id = 'doctor-avatars');
 
 -- 8. Clean up 4 initial demo hospitals & seed verified Indian centers + doctors
 delete from public.hospitals

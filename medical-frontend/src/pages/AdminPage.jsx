@@ -32,6 +32,7 @@ import {
   CheckCircle2,
   LayoutGrid,
   List,
+  UploadCloud,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { MEDICAL_SPECIALTIES } from '../data/medicalData';
@@ -71,6 +72,7 @@ const BLANK_DOCTOR = {
   slotsText: '10:00 AM IST, 12:30 PM IST, 03:00 PM IST, 05:30 PM IST',
   languagesText: 'English, Hindi',
   bio: '',
+  profile_image_url: '',
 };
 
 export function AdminPage() {
@@ -110,6 +112,7 @@ export function AdminPage() {
   // Doctor CRUD modal
   const [showDoctorModal, setShowDoctorModal] = useState(false);
   const [savingDoctor, setSavingDoctor] = useState(false);
+  const [uploadingDoctorPhoto, setUploadingDoctorPhoto] = useState(false);
   const [doctorForm, setDoctorForm] = useState(BLANK_DOCTOR);
 
   useEffect(() => {
@@ -377,6 +380,7 @@ export function AdminPage() {
         available_slots,
         languages: languages.length ? languages : ['English', 'Hindi'],
         bio: doctorForm.bio.trim(),
+        profile_image_url: doctorForm.profile_image_url || null,
         is_active: true,
       };
 
@@ -415,6 +419,38 @@ export function AdminPage() {
       toast.success(`${doc.full_name} deleted.`);
     } catch (err) {
       toast.error(err.message || 'Failed to delete doctor.');
+    }
+  };
+
+  const handleDoctorPhotoUpload = async (file) => {
+    if (!file) return;
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      toast.error('Please upload a JPG, PNG, or WEBP image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Doctor photo must be under 5 MB.');
+      return;
+    }
+
+    setUploadingDoctorPhoto(true);
+    try {
+      const ext = file.name.split('.').pop() || 'jpg';
+      const path = `doctors/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from('doctor-avatars')
+        .upload(path, file, { contentType: file.type, upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data } = supabase.storage.from('doctor-avatars').getPublicUrl(path);
+      setDoctorForm((p) => ({ ...p, profile_image_url: data.publicUrl }));
+      toast.success('Doctor profile picture uploaded!');
+    } catch (err) {
+      toast.error(err.message || 'Failed to upload doctor picture.');
+    } finally {
+      setUploadingDoctorPhoto(false);
     }
   };
 
@@ -897,18 +933,31 @@ export function AdminPage() {
                     key={d.id}
                     className="rounded-xl border border-[var(--border-subtle)] bg-white p-5 space-y-2 shadow-sm flex flex-col justify-between"
                   >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[var(--brand-primary)]">{d.specialty}</span>
-                        <span className="text-xs font-bold text-[var(--ink-secondary)]">${d.consultation_fee_usd} USD</span>
+                    <div className="flex items-start gap-3">
+                      {d.profile_image_url ? (
+                        <img
+                          src={d.profile_image_url}
+                          alt={d.full_name}
+                          className="h-14 w-14 rounded-xl object-cover border border-[var(--border-subtle)] shrink-0"
+                        />
+                      ) : (
+                        <div className="h-14 w-14 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-[var(--brand-primary)] font-bold flex items-center justify-center shrink-0 text-sm">
+                          DR
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-[var(--brand-primary)] truncate">{d.specialty}</span>
+                          <span className="text-xs font-bold text-[var(--ink-secondary)] shrink-0">${d.consultation_fee_usd} USD</span>
+                        </div>
+                        <h3 className="text-base font-bold text-[var(--ink-primary)] mt-1">{d.full_name}</h3>
+                        <p className="text-xs text-[var(--ink-muted)]">{d.hospital_name} · {d.city} · {d.experience_years} yrs exp</p>
                       </div>
-                      <h3 className="text-base font-bold text-[var(--ink-primary)] mt-1">{d.full_name}</h3>
-                      <p className="text-xs text-[var(--ink-muted)]">{d.hospital_name} · {d.city} · {d.experience_years} yrs exp</p>
-                      <p className="text-xs text-[var(--ink-secondary)] mt-1.5">{d.bio}</p>
-                      <p className="text-xs font-medium text-[var(--brand-primary)] mt-2">
-                        Slots: {(d.available_slots || []).join(' · ')}
-                      </p>
                     </div>
+                    <p className="text-xs text-[var(--ink-secondary)] mt-1.5">{d.bio}</p>
+                    <p className="text-xs font-medium text-[var(--brand-primary)] mt-2">
+                      Slots: {(d.available_slots || []).join(' · ')}
+                    </p>
                     <div className="pt-3 mt-3 border-t border-[var(--border-subtle)] flex items-center justify-end gap-2">
                       <button
                         type="button"
@@ -924,6 +973,7 @@ export function AdminPage() {
                             slotsText: (d.available_slots || []).join(', '),
                             languagesText: (d.languages || []).join(', '),
                             bio: d.bio,
+                            profile_image_url: d.profile_image_url || '',
                           });
                           setShowDoctorModal(true);
                         }}
@@ -1330,6 +1380,61 @@ export function AdminPage() {
             </div>
 
             <form onSubmit={handleSaveDoctor} className="space-y-3.5">
+              {/* Profile Picture Upload */}
+              <div className="flex items-center gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5">
+                {doctorForm.profile_image_url ? (
+                  <img
+                    src={doctorForm.profile_image_url}
+                    alt="Doctor preview"
+                    className="h-16 w-16 rounded-xl object-cover border border-[var(--border-strong)] shrink-0"
+                  />
+                ) : (
+                  <div className="h-16 w-16 rounded-xl bg-white border border-dashed border-[var(--border-strong)] flex items-center justify-center text-xs font-semibold text-[var(--ink-muted)] shrink-0">
+                    Photo
+                  </div>
+                )}
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <p className="text-xs font-bold text-[var(--ink-primary)]">Doctor Profile Picture</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--brand-primary)] hover:bg-[var(--bg-surface-alt)] cursor-pointer">
+                      {uploadingDoctorPhoto ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Uploading...</span>
+                        </>
+                      ) : (
+                        <>
+                          <UploadCloud className="w-3.5 h-3.5" />
+                          <span>Upload Photo</span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        disabled={uploadingDoctorPhoto}
+                        onChange={(e) => {
+                          if (e.target.files?.[0]) {
+                            handleDoctorPhotoUpload(e.target.files[0]);
+                            e.target.value = '';
+                          }
+                        }}
+                      />
+                    </label>
+                    {doctorForm.profile_image_url && (
+                      <button
+                        type="button"
+                        onClick={() => setDoctorForm((p) => ({ ...p, profile_image_url: '' }))}
+                        className="text-xs font-semibold text-[var(--status-danger)] hover:underline"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[0.7rem] text-[var(--ink-muted)]">JPG, PNG, or WEBP (max 5 MB)</p>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-[var(--ink-secondary)] mb-1">
                   Doctor Full Name &amp; Credentials *

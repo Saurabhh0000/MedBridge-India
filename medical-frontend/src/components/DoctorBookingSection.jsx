@@ -263,22 +263,25 @@ export function DoctorBookingSection() {
                 key={doc.id}
                 className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-white p-6 shadow-sm hover:border-[var(--brand-primary)] btn-transition"
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="rounded-md bg-[var(--bg-surface-alt)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-primary)]">
-                      {doc.specialty}
-                    </span>
-                    <span className="text-xs font-bold text-[var(--ink-secondary)]">
-                      {doc.experience_years} yrs exp
-                    </span>
+                <div className="flex items-start gap-3.5">
+                  <DoctorAvatar doc={doc} size="md" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="rounded-md bg-[var(--bg-surface-alt)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-primary)] truncate">
+                        {doc.specialty}
+                      </span>
+                      <span className="text-xs font-bold text-[var(--ink-secondary)] shrink-0">
+                        {doc.experience_years} yrs exp
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-bold text-[var(--ink-primary)] mt-1">{doc.full_name}</h3>
+                    <p className="text-xs font-semibold text-[var(--ink-secondary)] flex items-center gap-1.5 mt-1">
+                      <Building2 className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
+                      <span className="truncate">{doc.hospital_name} · {doc.city}</span>
+                    </p>
                   </div>
-                  <h3 className="text-lg font-bold text-[var(--ink-primary)] mt-2">{doc.full_name}</h3>
-                  <p className="text-xs font-semibold text-[var(--ink-secondary)] flex items-center gap-1.5 mt-1">
-                    <Building2 className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
-                    {doc.hospital_name} · {doc.city}
-                  </p>
-                  <p className="mt-3 text-xs text-[var(--ink-secondary)] leading-relaxed">{doc.bio}</p>
                 </div>
+                <p className="mt-3 text-xs text-[var(--ink-secondary)] leading-relaxed">{doc.bio}</p>
 
                 <div className="mt-5 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3">
                   <div>
@@ -308,19 +311,22 @@ export function DoctorBookingSection() {
                 key={doc.id}
                 className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-white p-5 shadow-sm hover:border-[var(--brand-primary)] btn-transition"
               >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-[var(--bg-surface-alt)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-primary)]">
-                      {doc.specialty}
-                    </span>
-                    <span className="text-xs text-[var(--ink-muted)]">
-                      {doc.experience_years} yrs exp · {doc.languages?.join(', ')}
-                    </span>
+                <div className="flex items-start gap-3.5">
+                  <DoctorAvatar doc={doc} size="md" />
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-md bg-[var(--bg-surface-alt)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-primary)]">
+                        {doc.specialty}
+                      </span>
+                      <span className="text-xs text-[var(--ink-muted)]">
+                        {doc.experience_years} yrs exp · {doc.languages?.join(', ')}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-[var(--ink-primary)]">{doc.full_name}</h3>
+                    <p className="text-xs text-[var(--ink-secondary)]">
+                      {doc.hospital_name} ({doc.city}) — {doc.bio}
+                    </p>
                   </div>
-                  <h3 className="text-base font-bold text-[var(--ink-primary)]">{doc.full_name}</h3>
-                  <p className="text-xs text-[var(--ink-secondary)]">
-                    {doc.hospital_name} ({doc.city}) — {doc.bio}
-                  </p>
                 </div>
                 <div className="flex items-center gap-4 shrink-0">
                   <div className="text-right">
@@ -352,14 +358,17 @@ export function DoctorBookingSection() {
           <div className="fixed inset-0 bg-black/50" onClick={() => setSelectedDoctor(null)} />
           <div className="relative z-10 w-full max-w-lg rounded-2xl border border-[var(--border-subtle)] bg-white p-6 shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
             <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
-              <div>
-                <p className="text-xs font-semibold text-[var(--brand-primary)]">
-                  Real-Time Teleconsultation Booking
-                </p>
-                <h3 className="text-lg font-bold text-[var(--ink-primary)]">{selectedDoctor.full_name}</h3>
-                <p className="text-xs text-[var(--ink-muted)]">
-                  {selectedDoctor.specialty} · {selectedDoctor.hospital_name}
-                </p>
+              <div className="flex items-center gap-3">
+                <DoctorAvatar doc={selectedDoctor} size="sm" />
+                <div>
+                  <p className="text-xs font-semibold text-[var(--brand-primary)]">
+                    Real-Time Teleconsultation Booking
+                  </p>
+                  <h3 className="text-lg font-bold text-[var(--ink-primary)]">{selectedDoctor.full_name}</h3>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    {selectedDoctor.specialty} · {selectedDoctor.hospital_name}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
@@ -525,5 +534,35 @@ export function DoctorBookingSection() {
         </div>
       )}
     </section>
+  );
+}
+
+function DoctorAvatar({ doc, size = 'md' }) {
+  const dim = size === 'sm' ? 'h-12 w-12 text-sm' : 'h-16 w-16 text-base';
+  const initials = (doc?.full_name || 'DR')
+    .replace(/^Dr\.\s*/i, '')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase();
+
+  if (doc?.profile_image_url) {
+    return (
+      <img
+        src={doc.profile_image_url}
+        alt={doc.full_name}
+        className={`${dim} rounded-xl object-cover border border-[var(--border-subtle)] shrink-0 bg-[var(--bg-surface)]`}
+      />
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`${dim} rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-subtle)] text-[var(--brand-primary)] font-bold flex items-center justify-center shrink-0`}
+    >
+      {initials || 'DR'}
+    </div>
   );
 }
